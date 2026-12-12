@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.6
+
+- 兼容 DSH 0.3.0-alpha.1：新增 `engines.dsh` 声明 `>=0.1.0-0 <0.4.0-0`，并放宽 `@deepseek-ai/dsh-tools` / `@deepseek-ai/dsh-typert-protocol` peer 到 `^0.3.0-alpha.1`，修复插件在 0.3 运行时被 `incompatible-version` 拒绝加载。
+- 补充 `@deepseek-ai/schemastery` 的 3.20 预发布分支声明，与当前运行时使用的 3.20.0-alpha.4 对齐。
+
 ## 0.4.5
 
 - 修复：`ugreen_file_write` 无法新建文件。后端 `WriteFile` 没有 CREATE 模式（目标不存在时返回业务码 1302），新建现在改走独立的 `CreateFile` RPC，并用 `exclusive=true` 防止 CreateFile 的“同名自动改名”行为产生 `xxx(1).txt`；append 模式的新建分支同样修复，覆盖已有文件仍走 `WriteFile`。

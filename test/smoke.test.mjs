@@ -60,6 +60,70 @@ check('registers high-risk approval gate', listeners.some((entry) => entry.event
   const denied = await deleteTool.execute({ path: '/volume1/x' }, { callId: 'call-1', signal: new AbortController().signal, agent: { session: {} } })
   check('host approval never blocks write before NAS', typeof denied === 'string' && denied.includes('操作被拒绝'), String(denied))
 }
+
+// --- 审批频次（issue #7）：按工具 / 按会话记住一次授权 ---
+{
+  // 独立的 ctx：approval 只提供 request()，让 gate 走「自己问一次并记住」的路径。
+  const gateTools = []
+  const gateListeners = []
+  let asked = 0
+  let answer = 'allowed-once'
+  const gateCtx = {
+    effect: (fn) => fn(),
+    on: (event, handler) => { gateListeners.push({ event, handler }); return () => {} },
+    get: (name) => (name === 'approval'
+      ? { effectivePolicy: () => 'ask', request: async () => { asked++; return answer } }
+      : undefined),
+    tools: { register: (tool) => { gateTools.push(tool); return () => {} } },
+    plugin: () => ({ name: 'UgreenGateway' }),
+    inject: () => undefined,
+  }
+  const scopeRef = (value) => Object.freeze({ get: () => value, [write]: () => {} })
+  apply(gateCtx, {
+    endpoint: scopeRef('https://nas.example.com'),
+    accessToken: scopeRef('token'),
+    timeoutMs: scopeRef(15000),
+    rejectUnauthorized: scopeRef(false),
+    confirmScope: scopeRef('tool'),
+  })
+  const scopeGate = gateListeners.find((entry) => entry.event === 'tools/pre-execute')?.handler
+  const next = async () => ({ kind: 'allow' })
+  const agent = { session: { id: 'session-a' } }
+  const exec = (name) => ({ name, agent, callId: 'call-' + name, signal: new AbortController().signal })
+  check('scope=tool asks on first delete', (await scopeGate(exec('ugreen_file_delete'), next)).kind === 'allow' && asked === 1)
+  check('scope=tool remembers the delete grant', (await scopeGate(exec('ugreen_file_delete'), next)).kind === 'allow' && asked === 1)
+  check('scope=tool still asks for another tool', (await scopeGate(exec('ugreen_file_write'), next)).kind === 'allow' && asked === 2)
+  check('scope=tool grant is per session', (await scopeGate({ ...exec('ugreen_file_delete'), agent: { session: { id: 'session-b' } } }, next)).kind === 'allow' && asked === 3)
+  answer = 'rejected'
+  const rejected = await scopeGate(exec('ugreen_file_move'), next)
+  check('rejected approval denies the call', rejected.kind === 'deny' && rejected.reason.includes('拒绝'), JSON.stringify(rejected))
+  answer = 'cancelled'
+  check('cancelled approval cancels the call', (await scopeGate(exec('ugreen_file_rename'), next)).kind === 'cancel')
+
+  // scope=session：任意一次高风险确认后，其余工具都不再询问。
+  const sessionCtx = { ...gateCtx, get: (name) => (name === 'approval'
+    ? { effectivePolicy: () => 'ask', request: async () => { asked++; return 'allowed-once' } }
+    : undefined) }
+  const sessionListeners = []
+  const sessionCtx2 = {
+    ...sessionCtx,
+    on: (event, handler) => { sessionListeners.push({ event, handler }); return () => {} },
+  }
+  asked = 0
+  apply(sessionCtx2, {
+    endpoint: scopeRef('https://nas.example.com'),
+    accessToken: scopeRef('token'),
+    timeoutMs: scopeRef(15000),
+    rejectUnauthorized: scopeRef(false),
+    confirmScope: scopeRef('session'),
+  })
+  const sessionGate = sessionListeners.find((entry) => entry.event === 'tools/pre-execute')?.handler
+  const sessionAgent = { session: { id: 'session-c' } }
+  const sessionExec = (name) => ({ name, agent: sessionAgent, callId: 'call-' + name, signal: new AbortController().signal })
+  await sessionGate(sessionExec('ugreen_file_delete'), next)
+  await sessionGate(sessionExec('ugreen_file_write'), next)
+  check('scope=session asks only once', asked === 1, String(asked))
+}
 check('mounts the ug gateway', plugins.length === 1 && plugins[0].plugin?.name === 'UgreenGateway' && typeof plugins[0].config?.clientFactory === 'function', JSON.stringify(plugins.map(p => p.plugin?.name)))
 
 if (!token || !endpoint) {

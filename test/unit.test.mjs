@@ -469,6 +469,10 @@ if (UgreenGateway) {
   }
   const saved = await gateway.save('https://nas.example.com', '', 15000, false, 'full', ['/volume1/work'], 'ask', 'user')
   check('gateway saves whitelist and role', saved.allowedRoots.join() === '/volume1/work' && saved.accessLevel === 'user' && saved.confirmMode === 'ask')
+  const scoped = await gateway.save('https://nas.example.com', '', 15000, false, 'full', [], 'ask', 'admin', 'session')
+  check('gateway saves approval scope', scoped.confirmScope === 'session', JSON.stringify(scoped))
+  const badScope = await gateway.save('https://nas.example.com', '', 15000, false, 'full', [], 'ask', 'admin', 'nonsense')
+  check('gateway rejects unknown approval scope', badScope.confirmScope === 'session', JSON.stringify(badScope))
   await gateway.unbind()
   check('gateway unbind clears token and endpoint', settings.accessToken === '' && settings.endpoint === '')
 } else {
@@ -485,6 +489,34 @@ if (UgreenGateway) {
   call.guardPath = (value, label) => { if (!isPathAllowed(value, call.allowedRoots)) throw new Error(label + ' outside whitelist') }
   check('rename rejects newName escaping whitelist', await throws(() => tool('ugreen_file_rename').run({ dir: '/volume1/work', oldName: 'a.txt', newName: '../../secret/b' }, call), 'outside whitelist'))
   check('rename allows newName inside whitelist', await tool('ugreen_file_rename').run({ dir: '/volume1/work', oldName: 'a.txt', newName: 'b.txt' }, call).then(() => true, () => false))
+}
+
+// --- 批量删除（issue #7：一次调用删多个，减少审批次数）---
+{
+  const { calls, call } = makeMock()
+  const out = JSON.parse(await tool('ugreen_file_delete').run({ paths: ['/volume1/a', '/volume1/b'] }, call))
+  check('batch delete calls DelPath per path', calls.length === 2 && calls.every((entry) => entry.method === 'DelPath'))
+  check('batch delete reports counts', out.deleted === 2 && out.failed === 0 && out.results.length === 2)
+}
+{
+  const { calls, call } = makeMock()
+  await tool('ugreen_file_delete').run({ path: '/volume1/single' }, call)
+  check('single delete keeps flat response', calls.length === 1 && calls[0].request.path === '/volume1/single')
+}
+{
+  const { call } = makeMock()
+  check('delete without path or paths rejected', await throws(() => tool('ugreen_file_delete').run({}, call), '缺少参数'))
+  check('delete requires a path or paths parameter', Boolean(tool('ugreen_file_delete').parameters.paths) && !tool('ugreen_file_delete').parameters.path.required)
+}
+{
+  let attempt = 0
+  const { call } = makeMock(() => {
+    attempt++
+    if (attempt === 2) throw new Error('NAS 拒绝')
+    return {}
+  })
+  const out = JSON.parse(await tool('ugreen_file_delete').run({ paths: ['/volume1/a', '/volume1/b', '/volume1/c'] }, call))
+  check('batch delete keeps going after one failure', out.deleted === 2 && out.failed === 1 && out.results[1].ok === false)
 }
 {
   const loose = {

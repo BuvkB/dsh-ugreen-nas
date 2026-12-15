@@ -554,6 +554,8 @@ v0.4.1 覆盖 8 大类全部 70 项权限对应的能力（60 个工具）：
 - mode 设置：full（默认，按令牌权限注册全部工具）/ readonly（仅注册只读工具）
 - accessLevel：admin（默认，全部工具）/ user（仅文件、下载、全局搜索等非系统类工具）
 - confirmMode：ask（默认，写/删/执行走 DSH `tools/pre-execute` 审批；完全权限档 approval: never 会直接拒绝、不弹窗）/ off（直接执行）
+- confirmScope：审批频次。tool（默认，同一工具在本会话确认一次后不再弹窗）/ session（本会话任意一次高风险确认后不再弹窗）/ each（每次调用都弹）。切换档位立即清空已记住的授权；新会话从零开始。实现上审批门直接调用 `approval.request` 读取结果后按会话记授权，无审批通道时退回 `ask`（fail-closed）
+- ugreen_file_delete 支持 `paths` 数组批量删除：一次调用删多条，批量时逐条执行、单条失败不中断，返回每条的 ok/error
 - allowedRoots：文件目录白名单，文件、搜索、下载保存目录、配额、Compose 项目目录按绝对路径前缀校验
 - 令牌能力探测（lib/capabilities.js）：打开设置页或点「重新探测」时对 8 个 socket 各探测一次廉价读；插件激活本身不发探测请求；结果缓存 10 分钟
 - 写/删/执行工具在描述中带【写/危险操作】标注；默认经 DSH `tools/pre-execute` 审批，完全权限档 approval: never 直接拒绝、不弹窗

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.7
+
+- 新增：`confirmScope` 审批频次设置（设置页「角色与确认 → 审批频次」），解决每次写/删/执行都弹一次审批的问题（Issue #7）。`tool`（默认）= 同一工具在本会话确认一次后不再弹窗；`session` = 本会话任意一次高风险确认后不再弹窗；`each` = 保留旧的每次确认。切换档位立即清空已记住的授权，新会话从零开始。
+- 新增：`ugreen_file_delete` 支持 `paths` 数组批量删除，一次调用删多个文件，配合 `confirmScope=tool` 把「删 N 个文件弹 N 次」降为 1 次；批量时逐条执行，单条失败不中断，返回每条的 ok/error 便于只重试失败项。`path` 与 `paths` 二选一，单条时保持原有扁平返回。
+- 修复：审批门在「完全权限」档（approval: never）下改为返回准确原因（宿主不弹窗），不再落进 `approval.request` 得到含糊的拒绝结果。
+- 优化：审批门直接通过 `approval.request` 询问并读取结果，因此能真正记住「用户已允许」；无审批通道时仍退回 `ask`，保持 fail-closed。
+- 测试：新增审批频次（按工具记住、跨工具仍询问、按会话隔离、拒绝/取消分支）与批量删除（逐条调用、计数、单条失败继续）回归用例；smoke 17 项、unit 120 项全绿。
+
 ## 0.4.6
 
 - 兼容 DSH 0.3.0-alpha.1：新增 `engines.dsh` 声明 `>=0.1.0-0 <0.4.0-0`，并放宽 `@deepseek-ai/dsh-tools` / `@deepseek-ai/dsh-typert-protocol` peer 到 `^0.3.0-alpha.1`，修复插件在 0.3 运行时被 `incompatible-version` 拒绝加载。

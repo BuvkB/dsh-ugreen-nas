@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.8
+
+- 兼容 DSH 0.4.0-alpha.1：移除 `engines.dsh` 及 `@deepseek-ai/dsh-*` 的 peer 版本声明，不再做 DSH 版本门禁；同步放宽 `@deepseek-ai/schemastery` 的 peer 声明。
+
 ## 0.4.7
 
 - 新增：`confirmScope` 审批频次设置（设置页「角色与确认 → 审批频次」），解决每次写/删/执行都弹一次审批的问题（Issue #7）。`tool`（默认）= 同一工具在本会话确认一次后不再弹窗；`session` = 本会话任意一次高风险确认后不再弹窗；`each` = 保留旧的每次确认。切换档位立即清空已记住的授权，新会话从零开始。

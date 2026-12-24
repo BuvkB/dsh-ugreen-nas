@@ -1,6 +1,6 @@
 {
   "name": "dsh-ugreen-nas",
-  "version": "0.4.7",
+  "version": "0.4.8",
   "description": "UGREEN NAS OpenCLI connector for DeepSeek Harness: scoped access-token auth over HTTPS, permission-aware tools covering the full 70-permission surface (files, storage, tasks, docker, downloads, apps, control panel).",
   "type": "module",
   "main": "./lib/index.js",
@@ -19,8 +19,7 @@
     "icon.svg"
   ],
   "engines": {
-    "node": ">=20",
-    "dsh": ">=0.1.0-0 <0.4.0-0"
+    "node": ">=20"
   },
   "license": "MIT",
   "keywords": [
@@ -32,18 +31,10 @@
     "opencli"
   ],
   "peerDependencies": {
-    "@deepseek-ai/dsh-tools": "^0.1.0-0 || ^0.2.0-0 || ^0.2.1-0 || ^0.2.2-0 || ^0.2.3-0 || ^0.3.0-alpha.1",
-    "@deepseek-ai/dsh-typert-protocol": "^0.1.0-0 || ^0.2.0-0 || ^0.2.1-0 || ^0.2.2-0 || ^0.2.3-0 || ^0.3.0-alpha.1",
-    "@deepseek-ai/schemastery": "^3.18.0 || ^3.20.0-alpha.4"
+    "@deepseek-ai/schemastery": "^3.18.0 || ^3.20.0-alpha.4 || ^3.20.2-alpha.1"
   },
   "peerDependenciesMeta": {
-    "@deepseek-ai/dsh-tools": {
-      "optional": true
-    },
     "@deepseek-ai/schemastery": {
-      "optional": true
-    },
-    "@deepseek-ai/dsh-typert-protocol": {
       "optional": true
     }
   },
